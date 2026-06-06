@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profil Saya</title>
+  <link rel="stylesheet" href="assets/css/admin.css" />
+  <style>
+    .main-wrapper {
+      margin-left: 240px;
+      padding: 32px;
+      min-height: 100vh;
+    }
+    @media (max-width: 768px) {
+      .main-wrapper { margin-left: 0; padding: 16px; }
+    }
+
+    .profil-container {
+      max-width: 600px;
+    }
+
+    .profil-card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .profil-header {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+      padding: 32px 28px 20px;
+      display: flex;
+      align-items: flex-end;
+      gap: 20px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .avatar-circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 700;
+      overflow: hidden;
+      border: 3px solid rgba(255,255,255,0.5);
+    }
+
+    .avatar-edit-btn {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--bg-primary);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--accent);
+      transition: all 0.2s;
+    }
+    .avatar-edit-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .profil-header-info {
+      color: #fff;
+      padding-bottom: 4px;
+    }
+    .profil-header-info h2 {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .profil-header-info span {
+      font-size: 12px;
+      opacity: 0.85;
+      background: rgba(255,255,255,0.2);
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+
+    .profil-body {
+      padding: 24px 28px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 500px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: var(--font-sans);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-sizing: border-box;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+    .form-group input:disabled {
+      background: var(--bg-secondary);
+      color: var(--text-tertiary);
+      cursor: not-allowed;
+    }
+    .form-group textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border-light);
+      margin: 8px 0 20px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    .btn-simpan {
+      width: 100%;
+      padding: 11px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 4px;
+    }
+    .btn-simpan:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+    .btn-simpan:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+    .btn-simpan:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .foto-hint {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 6px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebarContainer"></div>
+
+  <div class="main-wrapper">
+    <div class="profil-container">
+
+      <div class="page-header" style="margin-bottom:20px;">
+        <h1 class="page-title">Profil Saya</h1>
+      </div>
+
+      <div class="profil-card">
+
+        <!-- Header dengan avatar -->
+        <div class="profil-header">
+          <div class="avatar-wrap">
+            <div class="avatar-circle" id="fotoPreview">?</div>
+            <label class="avatar-edit-btn" title="Ganti foto">
+              ✎
+              <input id="fFoto" type="file" accept="image/jpeg,image/png,image/webp"
+                onchange="previewFoto(this)" style="display:none;" />
+            </label>
+          </div>
+          <div class="profil-header-info">
+            <h2 id="headerNama">—</h2>
+            <span id="headerRole">—</span>
+          </div>
+        </div>
+
+        <!-- Body form -->
+        <div class="profil-body">
+
+          <div id="profilAlert" class="alert alert-error"></div>
+
+          <p class="section-title">Informasi Akun</p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nama Lengkap</label>
+              <input id="fNama" type="text" placeholder="Nama lengkap" />
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input id="fEmail" type="email" disabled />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Bio</label>
+            <textarea id="fBio" placeholder="Ceritakan sedikit tentang dirimu…"></textarea>
+          </div>
+
+          <hr class="divider" />
+          <p class="section-title">Keamanan</p>
+
+          <div class="form-group">
+            <label>Password Baru
+              <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-tertiary);">(kosongkan jika tidak diubah)</span>
+            </label>
+            <input id="fPass" type="password" placeholder="Minimal 8 karakter" />
+          </div>
+
+          <div class="foto-hint">
+            Foto profil: JPG, PNG, WebP — maks. 2 MB.
+          </div>
+
+          <button class="btn-simpan" id="btnSimpan" onclick="simpanProfil()">
+            Simpan Perubahan
+          </button>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/auth.js"></script>
+  <script>
+    const API_BASE = API;
+    let _currentUser = null;
+
+    (async () => {
+      document.getElementById('sidebarContainer').innerHTML = buildSidebar('profil');
+      _currentUser = await requireAuth();
+      if (!_currentUser) return;
+
+      document.getElementById('fNama').value   = _currentUser.nama  || '';
+      document.getElementById('fEmail').value  = _currentUser.email || '';
+      document.getElementById('headerNama').textContent = _currentUser.nama || '—';
+      document.getElementById('headerRole').textContent =
+        _currentUser.role === 'admin' ? '⚡ Admin' : '✏️ Editor';
+
+      // Ambil bio dari API show
+      try {
+        const res  = await fetch(`${API_BASE}/pengguna/show.php?id=${_currentUser.uid}`, {
+          credentials: 'include'
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          document.getElementById('fBio').value = data.data.bio || '';
+        }
+      } catch {}
+
+      const avatar = document.getElementById('fotoPreview');
+      if (_currentUser.foto) {
+        avatar.innerHTML = `<img src="${API_BASE.replace('/api','')}/uploads/${_currentUser.foto}"
+          style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+      } else {
+        avatar.textContent = (_currentUser.nama || '?').charAt(0).toUpperCase();
+      }
+    })();
+
+    function previewFoto(input) {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showAlert('profilAlert', 'Ukuran foto maksimal 2 MB.');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = e => {
+        const prev = document.getElementById('fotoPreview');
+        prev.innerHTML = `<img src="${e.target.result}"
+          style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function simpanProfil() {
+      hideAlert('profilAlert');
+      const nama = document.getElementById('fNama').value.trim();
+      const bio  = document.getElementById('fBio').value.trim();
+      const pass = document.getElementById('fPass').value;
+      const foto = document.getElementById('fFoto').files[0];
+
+      if (pass) {
+        if (pass.length < 8) {
+          showAlert('profilAlert', 'Password minimal 8 karakter.'); return;
+        }
+        if (!/[A-Z]/.test(pass)) {
+          showAlert('profilAlert', 'Password harus mengandung minimal 1 huruf besar.'); return;
+        }
+        if (!/[a-z]/.test(pass)) {
+          showAlert('profilAlert', 'Password harus mengandung minimal 1 huruf kecil.'); return;
+        }
+        if (!/[0-9]/.test(pass)) {
+          showAlert('profilAlert', 'Password harus mengandung minimal 1 angka.'); return;
+        }
+        if (!/[^A-Za-z0-9]/.test(pass)) {
+          showAlert('profilAlert', 'Password harus mengandung minimal 1 simbol (!@#$%^&*).'); return;
+        }
+      }
+      btnLoading('btnSimpan');
+      try {
+        const fd = new FormData();
+        fd.append('id',   _currentUser.uid);
+        fd.append('nama', nama);
+        fd.append('bio',  bio);
+        if (pass) fd.append('password', pass);
+        if (foto) fd.append('foto', foto);
+
+        const res  = await fetch(`${API_BASE}/pengguna/update.php`, {
+          method: 'POST',
+          credentials: 'include',
+          body: fd
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          showAlert('profilAlert', '✓ Profil berhasil disimpan.', 'success');
+          document.getElementById('headerNama').textContent = nama;
+          setTimeout(() => location.reload(), 1000);
+        } else {
+          showAlert('profilAlert', data.message || 'Gagal menyimpan.');
+        }
+      } catch {
+        showAlert('profilAlert', 'Gagal menghubungi server.');
+      } finally {
+        btnReset('btnSimpan');
+      }
+    }
+  </script>
+</body>
+</html>

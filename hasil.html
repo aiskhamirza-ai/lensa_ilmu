@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hasil Pencarian</title>
+  <link rel="stylesheet" href="assets/frontend.css" />
+</head>
+<body data-page="hasil">
+
+  <!-- ===== HEADER ===== -->
+  <header class="header">
+    <a class="logo" href="index.html">Lensa<span class="dot"> </span>Ilmu</a>
+    <div class="search-wrap">
+      <input id="searchInput" class="search-box" type="search"
+             placeholder="Cari artikel…"
+             onkeydown="if(event.key==='Enter')doSearch(this.value)" />
+      <svg class="search-icon" onclick="doSearch(document.getElementById('searchInput').value)"
+           viewBox="0 0 24 24">
+        <path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"
+              stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="header-right">
+      <button id="themeToggle" class="btn btn-icon">☾ Gelap</button>
+      <a href="admin/login.html" class="btn btn-primary">Masuk</a>
+    </div>
+  </header>
+
+  <!-- ===== FILTER TAB ===== -->
+  <div class="filter-bar">
+    <button class="filter-tab active" data-filter="all"   onclick="setFilterTab(this,'all')">Semua</button>
+    <button class="filter-tab"        data-filter="judul" onclick="setFilterTab(this,'judul')">Judul</button>
+    <button class="filter-tab"        data-filter="tag"   onclick="setFilterTab(this,'tag')">Tag</button>
+    <button class="filter-tab"        data-filter="penulis" onclick="setFilterTab(this,'penulis')">Penulis</button>
+    <span class="filter-sep">|</span>
+    <button class="filter-tab"        data-filter="terbaru" onclick="setFilterTab(this,'terbaru')">Terbaru</button>
+  </div>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <!-- Kolom Kiri: Hasil -->
+    <section>
+      <div class="result-info">
+        <span id="resultInfo">Mencari…</span>
+        <select class="sort-select" onchange="changeSort(this.value)">
+          <option value="relevan">Paling Relevan</option>
+          <option value="terbaru">Terbaru</option>
+          <option value="terlama">Terlama</option>
+        </select>
+      </div>
+      <div id="articleList"></div>
+      <div id="pagination" class="pagination"></div>
+    </section>
+
+    <!-- Sidebar Kanan -->
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <div class="section-label">Kategori</div>
+        <div id="sidebarCategories">
+          <div class="skeleton" style="height:14px;margin-bottom:8px;"></div>
+          <div class="skeleton" style="height:14px;margin-bottom:8px;width:80%;"></div>
+          <div class="skeleton" style="height:14px;width:60%;"></div>
+        </div>
+      </div>
+      <div class="sidebar-card">
+        <div class="section-label">Tips Pencarian</div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.8;">
+          Gunakan tab filter di atas untuk mempersempit hasil.<br>
+          Klik <strong>Tag</strong> pada artikel untuk cari topik serupa.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer style="text-align:center;padding:24px;font-size:12px;color:var(--text-tertiary);border-top:1px solid var(--border-light);">
+    © <span id="footerYear"></span> Lensa Ilmu
+    <script>document.getElementById('footerYear').textContent = new Date().getFullYear();</script>
+  </footer>
+
+  <script src="assets/frontend.js"></script>
+</body>
+</html>

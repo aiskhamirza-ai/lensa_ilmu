@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="assets/css/admin.css" />
+
+  <style>
+  .main-wrapper {
+    margin-left: 240px;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  @media (max-width: 768px) {
+    .main-wrapper { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+  <div id="sidebarMount"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="openSidebar()">☰</button>
+      <span class="topbar-title">Dashboard</span>
+      <div class="topbar-actions">
+        <button id="themeToggle" class="btn btn-ghost btn-sm" onclick="toggleTheme()">☾ Gelap</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div id="globalAlert" class="alert"></div>
+
+      <!-- Stats -->
+      <div class="stat-grid" id="statGrid">
+        <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+        <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+        <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+        <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+      </div>
+
+      <!-- Tabel Artikel Terbaru -->
+      <div class="table-wrap">
+        <div class="card-header">
+          <h3 id="tableTitle">Artikel Terbaru</h3>
+          <a href="artikel/tambah.html" class="btn btn-primary btn-sm">+ Tulis Artikel</a>
+        </div>
+        <div id="artikelTable">
+          <div class="empty-state"><div class="skeleton" style="height:14px;margin-bottom:8px;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/auth.js"></script>
+  <script>
+    document.getElementById('sidebarMount').innerHTML = buildSidebar('dashboard');
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      loadDashboard(user);
+    })();
+
+    async function loadDashboard(user) {
+      const isAdmin = user.role === 'admin';
+
+      try {
+        const artRes = await fetch(`${API}/artikel/index_admin.php?per_page=8`, { credentials: 'include' }).then(r => r.json());
+        const artTotal = artRes.status === 'ok' ? artRes.data.total : 0;
+
+        let statsHtml = `
+          <div class="stat-card">
+            <div class="stat-label">${isAdmin ? 'Total Artikel' : 'Artikel Saya'}</div>
+            <div class="stat-value">${artTotal}</div>
+            <div class="stat-sub">${isAdmin ? 'Semua penulis' : 'Yang saya tulis'}</div>
+          </div>`;
+
+        if (isAdmin) {
+          const [katRes, komRes, pgRes] = await Promise.all([
+            fetch(`${API}/kategori/index.php`, { credentials: 'include' }).then(r => r.json()),
+            fetch(`${API}/komentar/index.php?status=pending&per_page=1`, { credentials: 'include' }).then(r => r.json()),
+            fetch(`${API}/pengguna/index_list.php`, { credentials: 'include' }).then(r => r.json()),
+          ]);
+          statsHtml += `
+            <div class="stat-card">
+              <div class="stat-label">Komentar Pending</div>
+              <div class="stat-value">${komRes.status === 'ok' ? komRes.data.total : '—'}</div>
+              <div class="stat-sub">Menunggu moderasi</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Kategori</div>
+              <div class="stat-value">${katRes.status === 'ok' ? katRes.data.length : '—'}</div>
+              <div class="stat-sub">Tersedia</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Pengguna</div>
+              <div class="stat-value">${pgRes.status === 'ok' ? pgRes.data.length : '—'}</div>
+              <div class="stat-sub">Terdaftar</div>
+            </div>`;
+        }
+        document.getElementById('statGrid').innerHTML = statsHtml;
+
+        // Tabel
+        document.getElementById('tableTitle').textContent = isAdmin ? 'Artikel Terbaru' : 'Artikel Saya';
+        if (artRes.status === 'ok' && artRes.data.items?.length) {
+          document.getElementById('artikelTable').innerHTML = `
+            <table>
+              <thead><tr>
+                <th>Judul</th><th>Status</th>
+                ${isAdmin ? '<th>Penulis</th>' : ''}
+                <th>Kategori</th><th>Tanggal</th><th>Aksi</th>
+              </tr></thead>
+              <tbody>${artRes.data.items.map(a => `
+                <tr>
+                  <td style="max-width:240px;">
+                    <a href="artikel/edit.html?id=${a.id}" style="font-weight:500;">${esc(a.judul)}</a>
+                  </td>
+                  <td><span class="badge badge-${a.status}">${a.status}</span></td>
+                  ${isAdmin ? `<td>${esc(a.penulis_nama || '—')}</td>` : ''}
+                  <td>${esc(a.kategori_nama || '—')}</td>
+                  <td style="white-space:nowrap;">${fmt(a.dibuat)}</td>
+                  <td style="white-space:nowrap;">
+                    <a href="artikel/edit.html?id=${a.id}" class="btn btn-ghost btn-sm">Edit</a>
+                  </td>
+                </tr>`).join('')}
+              </tbody>
+            </table>`;
+        } else {
+          document.getElementById('artikelTable').innerHTML =
+            '<div class="empty-state"><div class="icon">📄</div>Belum ada artikel.</div>';
+        }
+      } catch(e) { console.error(e); }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pengguna</title>
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+  <style>
+    .pwd-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pwd-wrap input {
+      flex: 1;
+      padding-right: 42px !important;
+    }
+    .pwd-toggle {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color var(--transition);
+      flex-shrink: 0;
+    }
+    .pwd-toggle:hover { color: var(--accent); }
+    .pwd-toggle svg { width: 18px; height: 18px; }
+    .table-wrap { overflow-x: auto; }
+    .table-wrap table { min-width: 750px; }
+  </style>
+</head>
+<body>
+  <div id="sidebarMount"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="openSidebar()">☰</button>
+      <span class="topbar-title">Kelola Pengguna</span>
+      <div class="topbar-actions">
+        <button id="themeToggle" class="btn btn-ghost btn-sm" onclick="toggleTheme()">☾ Gelap</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div style="display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start;">
+
+        <!-- Form -->
+        <div class="form-card">
+          <h3 id="formTitle" style="font-size:14px;font-weight:500;margin-bottom:16px;">Tambah Pengguna</h3>
+          <input type="hidden" id="formId" />
+          <div id="formAlert" class="alert"></div>
+
+          <div class="form-group">
+            <label>Nama *</label>
+            <input id="fNama" type="text" placeholder="Nama lengkap" />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input id="fEmail" type="email" placeholder="email@contoh.com" />
+          </div>
+          <div class="form-group">
+            <label>
+              Password
+              <span id="passHint" style="font-weight:400;color:var(--text-tertiary);">(min. 6 karakter)</span>
+            </label>
+            <div class="pwd-wrap">
+              <input id="fPass" type="password" placeholder="••••••••"
+                autocomplete="off"
+                readonly onfocus="this.removeAttribute('readonly')" />
+              <button type="button" class="pwd-toggle" onclick="togglePwd('fPass', this)" tabindex="-1" title="Tampilkan/Sembunyikan password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select id="fRole">
+              <option value="editor">Editor</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Bio</label>
+            <textarea id="fBio" rows="3" placeholder="Bio singkat (opsional)…"></textarea>
+          </div>
+
+          <div class="form-group" id="fotoGroup">
+            <label>Foto Profil</label>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
+              <div id="fotoPreview" style="
+                width:56px;height:56px;border-radius:50%;
+                background:var(--accent-light);color:var(--accent);
+                display:flex;align-items:center;justify-content:center;
+                font-size:20px;font-weight:700;overflow:hidden;flex-shrink:0;
+              ">?</div>
+              <div>
+                <input id="fFoto" type="file" accept="image/jpeg,image/png,image/webp"
+                  onchange="previewFoto(this)" style="font-size:13px;" />
+                <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;">
+                  JPG, PNG, WebP — maks. 2 MB
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" id="btnSimpan" onclick="submitForm()">Simpan</button>
+            <button class="btn btn-ghost"   onclick="resetForm()">Batal</button>
+          </div>
+        </div>
+
+        <!-- Tabel -->
+        <div class="table-wrap">
+          <div class="card-header"><h3>Daftar Pengguna</h3></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Bergabung</th>
+                <th style="min-width:200px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr><td colspan="6" class="empty-state">Memuat…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    document.getElementById('sidebarMount').innerHTML = buildSidebar('pengguna');
+    let _myUid = null;
+
+    (async () => {
+      const user = await requireAuth({ adminOnly: true });
+      if (!user) return;
+      _myUid = user.uid;
+      loadList();
+    })();
+
+    /* ── Toggle Show/Hide Password ── */
+    function togglePwd(inputId, btn) {
+      const input   = document.getElementById(inputId);
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+
+      btn.querySelector('svg').innerHTML = isHidden
+        ? /* EYE-OFF */
+          `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+           <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+           <line x1="1" y1="1" x2="23" y2="23"/>`
+        : /* EYE */
+          `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+           <circle cx="12" cy="12" r="3"/>`;
+
+      btn.style.color = isHidden ? 'var(--accent)' : 'var(--text-tertiary)';
+      input.focus();
+    }
+
+    /* ── Load List ── */
+    async function loadList() {
+      try {
+        const res  = await fetch(`${API}/pengguna/index_list.php`, { credentials: 'include' });
+        const data = await res.json();
+        const tbody = document.getElementById('tbody');
+        if (!data.data?.length) {
+          tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="icon">👤</div>Tidak ada pengguna.</div></td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.data.map(function(p) {
+          const isSelf = Number(p.id) === Number(_myUid);
+          const tombolHapus = isSelf
+            ? '<span title="Tidak dapat menghapus akun sendiri" style="font-size:11px;color:var(--text-tertiary);margin-left:4px;">—</span>'
+            : '<button class="btn btn-danger btn-sm" style="margin-left:4px;" onclick="hapus(' + p.id + ',\'' + esc(p.nama) + '\')">Hapus</button>';
+
+          return '<tr>'
+            + '<td>'
+            + '<div style="display:flex;align-items:center;gap:8px;">'
+            + '<div style="width:32px;height:32px;border-radius:50%;background:var(--accent-light);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;overflow:hidden;flex-shrink:0;">'
+            + (p.foto ? '<img src="' + API.replace('/api','') + '/uploads/' + p.foto + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />' : esc(p.nama).charAt(0).toUpperCase())
+            + '</div>'
+            + '<div><div style="font-weight:500;">' + esc(p.nama) + '</div>'
+            + (isSelf ? '<div style="font-size:11px;color:var(--accent);">(akun saya)</div>' : '') + '</div>'
+            + '</div>'
+            + '</td>'
+            + '<td style="font-size:12px;">' + esc(p.email) + '</td>'
+            + '<td><span class="badge badge-' + p.role + '">' + p.role + '</span></td>'
+            + '<td><span class="badge badge-' + (p.aktif ? 'aktif' : 'nonaktif') + '">' + (p.aktif ? 'Aktif' : 'Nonaktif') + '</span></td>'
+            + '<td style="font-size:12px;white-space:nowrap;">' + fmt(p.dibuat) + '</td>'
+            + '<td style="white-space:nowrap;">'
+            + '<button class="btn btn-ghost btn-sm" onclick="editItem(' + p.id + ',\'' + esc(p.nama) + '\',\'' + esc(p.email) + '\',\'' + p.role + '\',\'' + esc(p.bio||'') + '\')">Edit</button>'
+            + tombolHapus
+            + '</td>'
+            + '</tr>';
+        }).join('');
+      } catch(e) { showToast('Gagal memuat.', 'error'); }
+    }
+
+    /* ── Edit ── */
+    function editItem(id, nama, email, role, bio) {
+      document.getElementById('formId').value  = id;
+      document.getElementById('fNama').value   = nama;
+      document.getElementById('fEmail').value  = email;
+      document.getElementById('fRole').value   = role;
+      document.getElementById('fBio').value    = bio;
+      document.getElementById('fPass').value   = '';
+      document.getElementById('fPass').placeholder = 'Kosongkan jika tidak diubah';
+      document.getElementById('passHint').textContent = '(kosongkan jika tidak diubah)';
+      document.getElementById('formTitle').textContent = 'Edit Pengguna';
+
+      // Reset icon toggle ke mata tertutup (hidden)
+      const passInput = document.getElementById('fPass');
+      passInput.type = 'password';
+      const toggleBtn = passInput.closest('.pwd-wrap')?.querySelector('.pwd-toggle');
+      if (toggleBtn) {
+        toggleBtn.querySelector('svg').innerHTML =
+          `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+           <circle cx="12" cy="12" r="3"/>`;
+        toggleBtn.style.color = 'var(--text-tertiary)';
+      }
+
+      document.getElementById('fNama').focus();
+    }
+
+    /* ── Reset Form ── */
+    function resetForm() {
+      ['formId','fNama','fEmail','fPass','fBio'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('fRole').value  = 'editor';
+      document.getElementById('fPass').type   = 'password';
+      document.getElementById('fPass').placeholder = '••••••••';
+      document.getElementById('passHint').textContent = '(min. 6 karakter)';
+      document.getElementById('formTitle').textContent = 'Tambah Pengguna';
+
+      // Reset icon toggle
+      const toggleBtn = document.getElementById('fPass').closest('.pwd-wrap')?.querySelector('.pwd-toggle');
+      if (toggleBtn) {
+        toggleBtn.querySelector('svg').innerHTML =
+          `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+           <circle cx="12" cy="12" r="3"/>`;
+        toggleBtn.style.color = 'var(--text-tertiary)';
+      }
+
+      hideAlert('formAlert');
+    }
+
+    document.getElementById('fFoto').value = '';
+      document.getElementById('fotoPreview').innerHTML = '?';
+
+    /* ── Submit ── */
+    async function submitForm() {
+      const id    = document.getElementById('formId').value;
+      const nama  = document.getElementById('fNama').value.trim();
+      const email = document.getElementById('fEmail').value.trim();
+      const pass  = document.getElementById('fPass').value;
+      const role  = document.getElementById('fRole').value;
+      const bio   = document.getElementById('fBio').value.trim();
+      const foto  = document.getElementById('fFoto').files[0];
+
+      hideAlert('formAlert');
+      if (!nama || !email)         { showAlert('formAlert', 'Nama dan email wajib diisi.'); return; }
+      if (!id && !pass)            { showAlert('formAlert', 'Password wajib untuk pengguna baru.'); return; }
+      if (pass) {
+        if (pass.length < 8) {
+          showAlert('formAlert', 'Password minimal 8 karakter.'); return;
+        }
+        if (!/[A-Z]/.test(pass)) {
+          showAlert('formAlert', 'Password harus mengandung minimal 1 huruf besar.'); return;
+        }
+        if (!/[a-z]/.test(pass)) {
+          showAlert('formAlert', 'Password harus mengandung minimal 1 huruf kecil.'); return;
+        }
+        if (!/[0-9]/.test(pass)) {
+          showAlert('formAlert', 'Password harus mengandung minimal 1 angka.'); return;
+        }
+        if (!/[^A-Za-z0-9]/.test(pass)) {
+          showAlert('formAlert', 'Password harus mengandung minimal 1 simbol (!@#$%^&*).'); return;
+        }
+      }
+      const url = id ? `${API}/pengguna/update.php` : `${API}/pengguna/store.php`;
+      btnLoading('btnSimpan');
+      try {
+        const fd = new FormData();
+        if (id)   fd.append('id', id);
+        fd.append('nama', nama);
+        fd.append('email', email);
+        fd.append('role', role);
+        fd.append('bio', bio);
+        if (pass) fd.append('password', pass);
+        if (foto) fd.append('foto', foto);
+
+        const res  = await fetch(url, { method: 'POST', credentials: 'include', body: fd });
+        const data = await res.json();
+        if (data.status === 'ok') { showToast(data.message); resetForm(); loadList(); }
+        else showAlert('formAlert', data.message);
+      } catch { showAlert('formAlert', 'Gagal menyimpan.'); }
+      finally { btnReset('btnSimpan'); }
+    }
+
+    /* ── Hapus ── */
+    async function hapus(id, nama) {
+      if (!confirmDelete(`Hapus pengguna "${nama}"?`)) return;
+      try {
+        const res  = await fetch(`${API}/pengguna/destroy.php`, {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') { showToast('Pengguna dihapus.'); loadList(); }
+        else showToast(data.message, 'error');
+      } catch { showToast('Gagal.', 'error'); }
+    }
+  </script>
+</body>
+</html>

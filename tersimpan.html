@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tersimpan</title>
+  <link rel="stylesheet" href="assets/frontend.css" />
+</head>
+<body data-page="tersimpan">
+
+  <header class="header">
+    <a class="logo" href="index.html">Lensa<span class="dot"> </span>Ilmu</a>
+    <div class="search-wrap">
+      <input id="searchInput" class="search-box" type="search"
+             placeholder="Cari artikel…"
+             onkeydown="if(event.key==='Enter')doSearch(this.value)" />
+      <svg class="search-icon" onclick="doSearch(document.getElementById('searchInput').value)"
+           viewBox="0 0 24 24">
+        <path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"
+              stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="header-right">
+      <button id="themeToggle" class="btn btn-icon">☾ Gelap</button>
+      <a href="admin/login.html" class="btn btn-primary">Masuk</a>
+    </div>
+  </header>
+
+  <main class="main" style="grid-template-columns:1fr;">
+    <section>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h2 style="font-family:var(--font-serif);font-weight:400;font-size:20px;">Artikel Tersimpan</h2>
+        <button onclick="clearSaved()"
+                style="font-size:12px;color:red;background:none;border:1px solid #fcc;
+                       border-radius:var(--radius-sm);padding:4px 10px;cursor:pointer;">
+          Hapus Semua
+        </button>
+      </div>
+      <div id="savedList"></div>
+    </section>
+  </main>
+
+  <footer style="text-align:center;padding:24px;font-size:12px;color:var(--text-tertiary);border-top:1px solid var(--border-light);">
+    © <span id="footerYear"></span> Lensa Ilmu
+    <script>document.getElementById('footerYear').textContent = new Date().getFullYear();</script>
+  </footer>
+
+  <script src="assets/frontend.js"></script>
+  <script>
+    async function loadSaved() {
+      const ids = getSaved();
+      const container = document.getElementById('savedList');
+      if (!ids.length) {
+        container.innerHTML = '<div class="no-result">Belum ada artikel yang disimpan.<br><a href="index.html">← Kembali ke Beranda</a></div>';
+        return;
+      }
+      container.innerHTML = '<div class="skeleton" style="height:80px;margin-bottom:10px;border-radius:var(--radius-md);"></div>'.repeat(ids.length);
+
+      // Ambil per artikel
+      const articles = await Promise.all(ids.map(id =>
+        fetch(`${API_BASE}/artikel/show_by_id.php?id=${id}`)
+          .then(r => r.json())
+          .then(d => d.status === 'ok' ? d.data : null)
+          .catch(() => null)
+      ));
+
+      const valid = articles.filter(Boolean);
+      if (!valid.length) {
+        container.innerHTML = '<div class="no-result">Artikel tidak ditemukan atau telah dihapus.</div>';
+        return;
+      }
+
+      container.innerHTML = valid.map(a => `
+        <div class="article-card fade-up">
+          <div class="article-meta">
+            <span class="badge badge-cat">${esc(a.kategori_nama||'—')}</span>
+            <span class="article-date">${formatDate(a.dibuat)}</span>
+          </div>
+          <a class="article-title" href="artikel.html?slug=${esc(a.slug)}">${esc(a.judul)}</a>
+          <div class="article-author">Oleh <span>${esc(a.penulis_nama||'—')}</span></div>
+          <p class="article-excerpt">${esc(truncate(a.ringkasan||'',180))}</p>
+          <div class="article-footer">
+            <div class="tags">
+              ${(a.tags||[]).map(t=>`<span class="tag" onclick="searchByTag('${esc(t.nama)}')">${esc(t.nama)}</span>`).join('')}
+            </div>
+            <div class="card-actions">
+              <button class="act-btn saved"
+                onclick="event.stopPropagation();toggleSave(this,${a.id});this.closest('.article-card').remove();checkEmpty();">
+                ✓ Disimpan
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function checkEmpty() {
+      if (!getSaved().length) {
+        document.getElementById('savedList').innerHTML =
+          '<div class="no-result">Semua artikel telah dihapus dari daftar simpan.<br><a href="index.html">← Kembali ke Beranda</a></div>';
+      }
+    }
+
+    function clearSaved() {
+      if (!confirm('Hapus semua artikel tersimpan?')) return;
+      localStorage.removeItem('wb_saved');
+      checkEmpty();
+      document.getElementById('savedList').innerHTML =
+        '<div class="no-result">Daftar simpan dikosongkan.<br><a href="index.html">← Kembali ke Beranda</a></div>';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initDarkMode();
+      document.getElementById('themeToggle')?.addEventListener('click', toggleTheme);
+      loadSaved();
+    });
+  </script>
+</body>
+</html>

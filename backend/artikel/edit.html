@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<script>
+  // edit.html?id=X → tambah.html?id=X
+  const id = new URLSearchParams(location.search).get('id');
+  if (id) window.location.replace('tambah.html?id=' + id);
+  else window.location.replace('index.html');
+</script>
+</head>
+</html>

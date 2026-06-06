@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kategori</title>
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+</head>
+<body>
+  <div id="sidebarMount"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="openSidebar()">☰</button>
+      <span class="topbar-title">Kategori</span>
+      <div class="topbar-actions">
+        <button id="themeToggle" class="btn btn-ghost btn-sm" onclick="toggleTheme()">☾ Gelap</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div id="globalAlert" class="alert"></div>
+      <div style="display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start;">
+
+        <!-- Form -->
+        <div class="form-card">
+          <h3 id="formTitle" style="font-size:14px;font-weight:500;margin-bottom:16px;">Tambah Kategori</h3>
+          <input type="hidden" id="formId" />
+          <div id="formAlert" class="alert"></div>
+          <div class="form-group"><label>Nama *</label>
+            <input id="fNama" type="text" placeholder="Nama kategori…" /></div>
+          <div class="form-group"><label>Deskripsi</label>
+            <textarea id="fDeskripsi" rows="3" placeholder="Deskripsi (opsional)…"></textarea></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" onclick="submitForm()">Simpan</button>
+            <button class="btn btn-ghost"   onclick="resetForm()">Batal</button>
+          </div>
+        </div>
+
+        <!-- Tabel -->
+        <div class="table-wrap">
+          <div class="card-header"><h3>Daftar Kategori</h3></div>
+          <table>
+            <thead><tr><th>Nama</th><th>Slug</th><th>Deskripsi</th><th>Aksi</th></tr></thead>
+            <tbody id="tbody"><tr><td colspan="4" class="empty-state">Memuat…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    document.getElementById('sidebarMount').innerHTML = buildSidebar('kategori');
+
+    (async () => {
+      const user = await requireAuth({ adminOnly: true });
+      if (!user) return;
+      loadList();
+    })();
+
+    async function loadList() {
+      try {
+        const res  = await fetch(`${API}/kategori/index.php`);
+        const data = await res.json();
+        const tbody = document.getElementById('tbody');
+        if (!data.data?.length) {
+          tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div class="icon">🗂</div>Belum ada kategori.</div></td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.data.map(k => `
+          <tr>
+            <td style="font-weight:500;">${esc(k.nama)}</td>
+            <td style="font-size:12px;color:var(--text-tertiary);">${esc(k.slug)}</td>
+            <td style="font-size:12px;color:var(--text-secondary);max-width:200px;">
+              ${esc(k.deskripsi || '—')}
+            </td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-ghost btn-sm"
+                onclick="editItem(${k.id},'${esc(k.nama)}','${esc(k.deskripsi||'')}')">Edit</button>
+              <button class="btn btn-danger btn-sm" style="margin-left:4px;"
+                onclick="hapus(${k.id},'${esc(k.nama)}')">Hapus</button>
+            </td>
+          </tr>`).join('');
+      } catch { showToast('Gagal memuat.', 'error'); }
+    }
+
+    function editItem(id, nama, deskripsi) {
+      document.getElementById('formId').value       = id;
+      document.getElementById('fNama').value        = nama;
+      document.getElementById('fDeskripsi').value   = deskripsi;
+      document.getElementById('formTitle').textContent = 'Edit Kategori';
+      document.getElementById('fNama').focus();
+    }
+
+    function resetForm() {
+      document.getElementById('formId').value = '';
+      document.getElementById('fNama').value  = '';
+      document.getElementById('fDeskripsi').value = '';
+      document.getElementById('formTitle').textContent = 'Tambah Kategori';
+      hideAlert('formAlert');
+    }
+
+    async function submitForm() {
+      const id   = document.getElementById('formId').value;
+      const nama = document.getElementById('fNama').value.trim();
+      const desk = document.getElementById('fDeskripsi').value.trim();
+      hideAlert('formAlert');
+      if (!nama) { showAlert('formAlert', 'Nama wajib diisi.'); return; }
+      const url  = id ? `${API}/kategori/update.php` : `${API}/kategori/store.php`;
+      const body = id ? { id: Number(id), nama, deskripsi: desk } : { nama, deskripsi: desk };
+      try {
+        const res  = await fetch(url, { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+        const data = await res.json();
+        if (data.status === 'ok') { showToast(data.message); resetForm(); loadList(); }
+        else showAlert('formAlert', data.message);
+      } catch { showAlert('formAlert', 'Gagal menyimpan.'); }
+    }
+
+    async function hapus(id, nama) {
+      if (!confirmDelete(`Hapus kategori "${nama}"?`)) return;
+      try {
+        const res  = await fetch(`${API}/kategori/destroy.php`, { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}) });
+        const data = await res.json();
+        if (data.status === 'ok') { showToast('Kategori dihapus.'); loadList(); }
+        else showToast(data.message, 'error');
+      } catch { showToast('Gagal.', 'error'); }
+    }
+  </script>
+</body>
+</html>

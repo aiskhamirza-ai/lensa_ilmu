@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelola Artikel</title>
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+</head>
+<body>
+  <div id="sidebarMount"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="openSidebar()">☰</button>
+      <span class="topbar-title">Kelola Artikel</span>
+      <div class="topbar-actions">
+        <button id="themeToggle" class="btn btn-ghost btn-sm" onclick="toggleTheme()">☾ Gelap</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div id="globalAlert" class="alert"></div>
+
+      <div class="page-toolbar">
+        <div class="toolbar-left">
+          <input class="search-input" type="search" placeholder="Cari judul…" oninput="filterTable(this.value)" />
+          <select class="filter-select" id="statusFilter" onchange="loadArtikel()">
+            <option value="">Semua Status</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <a href="tambah.html" class="btn btn-primary">+ Tulis Artikel</a>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Judul</th><th>Status</th><th id="colPenulis">Penulis</th>
+            <th>Kategori</th><th>Tanggal</th><th>Aksi</th>
+          </tr></thead>
+          <tbody id="tbody">
+            <tr><td colspan="6" class="empty-state">Memuat…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    document.getElementById('sidebarMount').innerHTML = buildSidebar('artikel');
+    let _all = [], _user = null;
+
+    (async () => {
+      _user = await requireAuth();
+      if (!_user) return;
+      if (_user.role === 'editor') {
+        document.getElementById('colPenulis').style.display = 'none';
+      }
+      loadArtikel();
+    })();
+
+    async function loadArtikel() {
+      const status = document.getElementById('statusFilter').value;
+      const params = new URLSearchParams({ per_page: 100 });
+      if (status) params.set('status', status);
+      try {
+        const res  = await fetch(`${API}/artikel/index_admin.php?${params}`, { credentials: 'include' });
+        const data = await res.json();
+        _all = data.status === 'ok' ? data.data.items : [];
+        render(_all);
+      } catch { showToast('Gagal memuat artikel.', 'error'); }
+    }
+
+    function filterTable(q) {
+      render(_all.filter(a => a.judul.toLowerCase().includes(q.toLowerCase())));
+    }
+
+    function render(list) {
+      const isAdmin = _user?.role === 'admin';
+      const tbody = document.getElementById('tbody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">📄</div>${isAdmin ? 'Belum ada artikel.' : 'Belum ada artikel yang kamu tulis.'}</div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(a => {
+        const isOwner = isAdmin || (parseInt(a.id_pengguna) === _user?.uid);
+        return `<tr>
+          <td style="max-width:260px;">
+            <div style="font-weight:500;">${esc(a.judul)}</div>
+            <div style="font-size:11px;color:var(--text-tertiary);">/${esc(a.slug)}</div>
+          </td>
+          <td><span class="badge badge-${a.status}">${a.status}</span></td>
+          ${isAdmin ? `<td>${esc(a.penulis_nama || '—')}</td>` : ''}
+          <td>${esc(a.kategori_nama || '—')}</td>
+          <td style="white-space:nowrap;">${fmt(a.dibuat)}</td>
+          <td style="white-space:nowrap;">
+            ${isOwner ? `
+              <a href="edit.html?id=${a.id}" class="btn btn-ghost btn-sm">Edit</a>
+              <button class="btn btn-danger btn-sm" style="margin-left:4px;"
+                      onclick="hapus(${a.id},'${esc(a.judul)}')">Hapus</button>` 
+            : `<span style="font-size:12px;color:var(--text-tertiary)">—</span>`}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function hapus(id, judul) {
+      if (!confirmDelete(`Hapus artikel "${judul}"?`)) return;
+      try {
+        const res  = await fetch(`${API}/artikel/destroy.php`, {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') { showToast('Artikel dihapus.'); loadArtikel(); }
+        else showToast(data.message, 'error');
+      } catch { showToast('Gagal menghapus.', 'error'); }
+    }
+  </script>
+</body>
+</html>

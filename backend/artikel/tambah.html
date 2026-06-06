@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tulis Artikel — Lensa Ilmu</title>
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+  <style>
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 8px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-medium);
+      border-bottom: none;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+    .editor-toolbar button {
+      padding: 4px 10px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-medium);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+    }
+    .editor-toolbar button:hover { background: var(--accent-light); color: var(--accent); }
+    .editor-toolbar button.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+    .editor-toolbar select {
+      padding: 4px 8px;
+      border: 1px solid var(--border-medium);
+      border-radius: 4px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .editor-sep { width: 1px; background: var(--border-medium); margin: 2px 4px; }
+    #richEditor {
+      min-height: 350px;
+      padding: 16px;
+      border: 1px solid var(--border-medium);
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: var(--font-sans);
+      line-height: 1.8;
+      outline: none;
+      overflow-y: auto;
+    }
+    #richEditor:empty::before {
+      content: attr(placeholder);
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+    #richEditor h2 { font-size: 20px; font-weight: 600; margin: 16px 0 8px; }
+    #richEditor h3 { font-size: 17px; font-weight: 600; margin: 14px 0 6px; }
+    #richEditor p  { margin: 0 0 10px; }
+    #richEditor ul { list-style: disc; padding-left: 24px; margin-bottom: 10px; }
+    #richEditor ol { list-style: decimal; padding-left: 24px; margin-bottom: 10px; }
+    #richEditor li { margin-bottom: 4px; }
+    #richEditor ul ul { list-style: circle; }
+    #richEditor ol ol { list-style: lower-alpha; }
+    #richEditor blockquote {
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      color: var(--text-secondary);
+      margin: 10px 0;
+      background: var(--bg-secondary);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+    #richEditor a { color: var(--accent); text-decoration: underline; }
+    #richEditor strong { font-weight: 700; }
+    #richEditor em { font-style: italic; }
+    #richEditor u { text-decoration: underline; }
+    #richEditor code {
+      background: var(--bg-secondary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebarMount"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="openSidebar()">☰</button>
+      <span class="topbar-title" id="pageTitle">Tulis Artikel Baru</span>
+      <div class="topbar-actions">
+        <a href="index.html" class="btn btn-ghost btn-sm">← Kembali</a>
+        <button id="themeToggle" class="btn btn-ghost btn-sm" onclick="toggleTheme()">☾ Gelap</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <input type="hidden" id="formId" />
+
+      <div class="form-card">
+        <div id="formAlert" class="alert"></div>
+
+        <div class="form-group">
+          <label>Judul *</label>
+          <input id="fJudul" type="text" placeholder="Judul artikel…" />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Kategori</label>
+            <select id="fKategori"><option value="">— Pilih Kategori —</option></select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="fStatus">
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Ringkasan</label>
+          <textarea id="fRingkasan" rows="2" placeholder="Ringkasan singkat…"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label style="display:block;margin-bottom:6px;">Konten *
+            <span style="font-weight:400;font-size:11px;color:var(--text-tertiary);">
+            </span>
+          </label>
+          <div class="editor-toolbar">
+            <select id="formatSelect" onchange="execCmd('formatBlock', this.value); this.selectedIndex=0;">
+              <option value="">— Format —</option>
+              <option value="h2">Heading 2</option>
+              <option value="h3">Heading 3</option>
+              <option value="p">Paragraf</option>
+            </select>
+            <div class="editor-sep"></div>
+            <button type="button" id="btnBold"      onclick="execCmd('bold')"      title="Bold"><b>B</b></button>
+            <button type="button" id="btnItalic"    onclick="execCmd('italic')"    title="Italic"><i>I</i></button>
+            <button type="button" id="btnUnderline" onclick="execCmd('underline')" title="Underline"><u>U</u></button>
+            <div class="editor-sep"></div>
+            <button type="button" onclick="toggleList('insertUnorderedList')" title="Bullet List">• List</button>
+            <button type="button" onclick="toggleList('insertOrderedList')"   title="Numbered List">1. List</button>
+            <button type="button" onclick="execCmd('outdent')"  title="Outdent">⇤</button>
+            <button type="button" onclick="execCmd('indent')"   title="Indent">⇥</button>
+            <div class="editor-sep"></div>
+            <button type="button" onclick="execCmd('formatBlock','blockquote')" title="Kutipan">❝ Kutip</button>
+            <button type="button" onclick="insertLink()" title="Link">🔗 Link</button>
+            <div class="editor-sep"></div>
+            <button type="button" onclick="execCmd('removeFormat')" title="Hapus Format">✕ Clear</button>
+          </div>
+          <div id="richEditor"
+               contenteditable="true"
+               placeholder="Tulis konten artikel di sini..."></div>
+          <textarea id="fKonten" style="display:none;"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Gambar Utama</label>
+          <input id="fGambar" type="file" accept="image/*" onchange="previewImg(this)" />
+          <div id="imgPreview" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Tag</label>
+          <div id="tagChips" class="tag-chips">
+            <span style="font-size:12px;color:var(--text-tertiary);">Memuat tag…</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:4px;">
+          <button class="btn btn-primary" id="btnSimpan" onclick="submitForm()">Simpan Artikel</button>
+          <button class="btn btn-ghost" onclick="resetForm()">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    document.getElementById('sidebarMount').innerHTML = buildSidebar('artikel-tambah');
+
+    let _selectedTags = [];
+    const editId = new URLSearchParams(location.search).get('id');
+
+    // ── Rich Text Editor ──
+    function execCmd(cmd, val = null) {
+      document.getElementById('richEditor').focus();
+      document.execCommand(cmd, false, val);
+      updateToolbarState();
+    }
+
+    function toggleList(cmd) {
+      const editor = document.getElementById('richEditor');
+      editor.focus();
+      document.execCommand(cmd, false, null);
+      updateToolbarState();
+    }
+
+    function insertLink() {
+      const url = prompt('Masukkan URL (contoh: https://google.com):');
+      if (url && url.trim()) {
+        execCmd('createLink', url.trim());
+      }
+    }
+
+    function getKonten() {
+      const html = document.getElementById('richEditor').innerHTML.trim();
+      return html === '<br>' || html === '' ? '' : html;
+    }
+
+    function setKonten(html) {
+      document.getElementById('richEditor').innerHTML = html || '';
+    }
+
+    function updateToolbarState() {
+      document.getElementById('btnBold').classList.toggle('active', document.queryCommandState('bold'));
+      document.getElementById('btnItalic').classList.toggle('active', document.queryCommandState('italic'));
+      document.getElementById('btnUnderline').classList.toggle('active', document.queryCommandState('underline'));
+    }
+
+    // ── Keyboard handler ──
+    document.getElementById('richEditor').addEventListener('keydown', function(e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          document.execCommand('outdent', false, null);
+        } else {
+          document.execCommand('indent', false, null);
+        }
+      }
+      if (e.key === 'Enter' && e.shiftKey) {
+        e.preventDefault();
+        document.execCommand('insertHTML', false, '<br>');
+      }
+    });
+
+    document.getElementById('richEditor').addEventListener('keyup', updateToolbarState);
+    document.getElementById('richEditor').addEventListener('mouseup', updateToolbarState);
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      await loadKategori();
+      await loadTags();
+      if (editId) {
+        document.getElementById('pageTitle').textContent = 'Edit Artikel';
+        document.querySelector('.topbar-title').textContent = 'Edit Artikel';
+        document.title = 'Edit Artikel — Lensa Ilmu';
+        await loadArtikel(editId, user);
+      }
+    })();
+
+    async function loadKategori() {
+      try {
+        const res  = await fetch(`${API}/kategori/index.php`, { credentials: 'include' });
+        const data = await res.json();
+        if (data.status === 'ok' && data.data.length) {
+          document.getElementById('fKategori').innerHTML =
+            '<option value="">— Pilih Kategori —</option>' +
+            data.data.map(k => `<option value="${k.id}">${esc(k.nama)}</option>`).join('');
+        } else {
+          document.getElementById('fKategori').innerHTML =
+            '<option value="">— Belum ada kategori —</option>';
+        }
+      } catch(e) {
+        document.getElementById('fKategori').innerHTML =
+          '<option value="">— Gagal memuat kategori —</option>';
+      }
+    }
+
+    async function loadTags(selected = []) {
+      _selectedTags = selected.map(t => typeof t === 'object' ? t.id : t);
+      try {
+        const res  = await fetch(`${API}/tag/index.php`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          document.getElementById('tagChips').innerHTML = data.data.map(t => `
+            <span class="tag-chip ${_selectedTags.includes(t.id) ? 'selected' : ''}"
+                  onclick="toggleTag(this,${t.id})">${esc(t.nama)}</span>`).join('');
+        }
+      } catch {
+        document.getElementById('tagChips').innerHTML =
+          '<span style="font-size:12px;color:var(--text-tertiary);">Gagal memuat tag.</span>';
+      }
+    }
+
+    function toggleTag(el, id) {
+      el.classList.toggle('selected');
+      const idx = _selectedTags.indexOf(id);
+      if (idx === -1) _selectedTags.push(id);
+      else _selectedTags.splice(idx, 1);
+    }
+
+    async function loadArtikel(id, user) {
+      try {
+        const res  = await fetch(`${API}/artikel/show_by_id.php?id=${id}`, { credentials: 'include' });
+        const data = await res.json();
+        if (data.status !== 'ok') { showToast('Artikel tidak ditemukan.', 'error'); return; }
+        const a = data.data;
+
+        if (user.role === 'editor' && parseInt(a.pengguna_id || a.id_pengguna) !== user.uid) {
+          showToast('Kamu tidak bisa mengedit artikel orang lain.', 'error');
+          setTimeout(() => location.replace('index.html'), 1500);
+          return;
+        }
+
+        document.getElementById('formId').value     = a.id;
+        document.getElementById('fJudul').value     = a.judul;
+        document.getElementById('fRingkasan').value = a.ringkasan || '';
+        document.getElementById('fStatus').value    = a.status;
+        setKonten(a.konten || '');
+
+        if (a.kategori_id || a.id_kategori) {
+          document.getElementById('fKategori').value = a.kategori_id || a.id_kategori;
+        }
+        if (a.gambar_utama) {
+          document.getElementById('imgPreview').innerHTML =
+            `<img src="../../uploads/${esc(a.gambar_utama)}" style="height:80px;border-radius:var(--radius-sm);">`;
+        }
+        await loadTags(a.tags || []);
+      } catch(e) { showToast('Gagal memuat artikel.', 'error'); }
+    }
+
+    function previewImg(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('imgPreview').innerHTML =
+          `<img src="${e.target.result}" style="height:80px;border-radius:var(--radius-sm);">`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitForm() {
+      const id        = document.getElementById('formId').value;
+      const judul     = document.getElementById('fJudul').value.trim();
+      const konten    = getKonten();
+      const ringkasan = document.getElementById('fRingkasan').value.trim();
+      const katId     = document.getElementById('fKategori').value;
+      const status    = document.getElementById('fStatus').value;
+      const gambar    = document.getElementById('fGambar').files[0];
+
+      hideAlert('formAlert');
+      if (!judul)  { showAlert('formAlert', 'Judul wajib diisi.'); return; }
+      if (!konten) { showAlert('formAlert', 'Konten wajib diisi.'); return; }
+
+      const btn = document.getElementById('btnSimpan');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan…';
+
+      const fd = new FormData();
+      fd.append('judul', judul);
+      fd.append('konten', konten);
+      fd.append('ringkasan', ringkasan);
+      fd.append('id_kategori', katId);
+      fd.append('status', status);
+      _selectedTags.forEach(tid => fd.append('tag_ids[]', tid));
+      if (gambar) fd.append('gambar_utama', gambar);
+      if (id) fd.append('id', id);
+
+      const url = id ? `${API}/artikel/update.php` : `${API}/artikel/store.php`;
+      try {
+        const res  = await fetch(url, { method: 'POST', credentials: 'include', body: fd });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          showToast(data.message);
+          setTimeout(() => location.replace('index.html'), 800);
+        } else {
+          showAlert('formAlert', data.message || 'Gagal menyimpan.');
+        }
+      } catch {
+        showAlert('formAlert', 'Gagal menghubungi server.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Artikel';
+      }
+    }
+
+    function resetForm() {
+      if (editId) { location.reload(); return; }
+      document.getElementById('formId').value = '';
+      document.getElementById('fJudul').value = '';
+      document.getElementById('fRingkasan').value = '';
+      document.getElementById('fStatus').value = 'draft';
+      document.getElementById('fGambar').value = '';
+      document.getElementById('imgPreview').innerHTML = '';
+      setKonten('');
+      _selectedTags = [];
+      document.querySelectorAll('.tag-chip').forEach(c => c.classList.remove('selected'));
+      hideAlert('formAlert');
+    }
+  </script>
+</body>
+</html>

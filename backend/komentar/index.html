@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moderasi Komentar</title>
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+</head>
+<body>
+  <div id="sidebarMount"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="openSidebar()">☰</button>
+      <span class="topbar-title">Moderasi Komentar</span>
+      <div class="topbar-actions">
+        <button id="themeToggle" class="btn btn-ghost btn-sm" onclick="toggleTheme()">☾ Gelap</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div id="globalAlert" class="alert"></div>
+
+      <div class="page-toolbar">
+        <div class="toolbar-left">
+          <select class="filter-select" id="statusFilter" onchange="loadList()">
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="spam">Spam</option>
+            <option value="">Semua</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Nama</th><th>Email</th><th>Artikel</th>
+            <th>Komentar</th><th>Status</th><th>Tanggal</th><th>Aksi</th>
+          </tr></thead>
+          <tbody id="tbody">
+            <tr><td colspan="7" class="empty-state">Memuat…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    document.getElementById('sidebarMount').innerHTML = buildSidebar('komentar');
+
+    (async () => {
+      const user = await requireAuth({ adminOnly: true });
+      if (!user) return;
+      loadList();
+    })();
+
+    async function loadList() {
+      const status = document.getElementById('statusFilter').value;
+      const params = new URLSearchParams({ per_page: 50 });
+      if (status) params.set('status', status);
+      try {
+        const res  = await fetch(`${API}/komentar/index.php?${params}`, { credentials: 'include' });
+        const data = await res.json();
+        const tbody = document.getElementById('tbody');
+        if (!data.data?.items?.length) {
+          tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon">💬</div>Tidak ada komentar.</div></td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.data.items.map(k => `
+          <tr>
+            <td style="white-space:nowrap;">${esc(k.nama)}</td>
+            <td style="font-size:12px;color:var(--text-tertiary);">${esc(k.email || '—')}</td>
+            <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <a href="../../${esc(k.artikel_slug ? 'artikel.html?slug='+k.artikel_slug : '#')}"
+                 target="_blank" style="font-size:12px;">${esc(k.artikel_judul)}</a>
+            </td>
+            <td style="max-width:220px;font-size:12px;color:var(--text-secondary);">
+              ${esc(k.konten.substring(0,100))}${k.konten.length>100?'…':''}
+            </td>
+            <td><span class="badge badge-${k.status}">${k.status}</span></td>
+            <td style="white-space:nowrap;font-size:12px;">${fmt(k.dibuat)}</td>
+            <td style="white-space:nowrap;">
+              ${k.status !== 'approved' ? `
+                <button class="btn btn-ghost btn-sm" onclick="ubahStatus(${k.id},'approved')"
+                        title="Setujui">✓</button>` : ''}
+              ${k.status !== 'spam' ? `
+                <button class="btn btn-danger btn-sm" style="margin-left:3px;" onclick="ubahStatus(${k.id},'spam')"
+                        title="Tandai spam">Spam</button>` : ''}
+              <button class="btn btn-danger btn-sm" style="margin-left:3px;" onclick="hapus(${k.id})"
+                      title="Hapus">✕</button>
+            </td>
+          </tr>`).join('');
+      } catch { showToast('Gagal memuat.', 'error'); }
+    }
+
+    async function ubahStatus(id, status) {
+      try {
+        const res  = await fetch(`${API}/komentar/update.php`, { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id, status}) });
+        const data = await res.json();
+        if (data.status === 'ok') { showToast('Status diperbarui.'); loadList(); }
+        else showToast(data.message, 'error');
+      } catch { showToast('Gagal.', 'error'); }
+    }
+
+    async function hapus(id) {
+      if (!confirmDelete('Hapus komentar ini?')) return;
+      try {
+        const res  = await fetch(`${API}/komentar/destroy.php`, { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}) });
+        const data = await res.json();
+        if (data.status === 'ok') { showToast('Komentar dihapus.'); loadList(); }
+        else showToast(data.message, 'error');
+      } catch { showToast('Gagal.', 'error'); }
+    }
+  </script>
+</body>
+</html>

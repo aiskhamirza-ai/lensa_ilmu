@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beranda — Lensa Ilmu</title>
+  <link rel="stylesheet" href="assets/frontend.css" />
+</head>
+<body data-page="index">
+
+  <!-- ===== HEADER ===== -->
+  <header class="header">
+    <a class="logo" href="index.html">Lensa<span class="dot"> </span>Ilmu</a>
+    <div class="header-right">
+      <button id="themeToggle" class="btn btn-icon">☾ Gelap</button>
+      <a href="backend/login.html" class="btn btn-primary">Masuk</a>
+    </div>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="hero-logo">
+      <span class="c1">L</span><span class="c2">e</span><span class="c3">n</span><span class="c4">s</span>a Ilmu
+    </div>
+    <p class="hero-tagline">Tempat berbagi pengetahuan, teknologi &amp; inspirasi</p>
+    <div class="hero-search-wrap">
+      <input id="heroSearchInput" class="hero-search-box" type="search"
+             placeholder="Cari artikel, topik, atau penulis…"
+             onkeydown="if(event.key==='Enter')doSearch(this.value)" />
+      <svg class="hero-search-icon" onclick="doSearch(document.getElementById('heroSearchInput').value)" viewBox="0 0 24 24">
+        <path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"
+              stroke="currentColor" stroke-width="2" fill="none"
+              stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="search-filters">
+      <button class="filter-chip active" onclick="setFilterChip(this,'all')">Semua</button>
+      <button class="filter-chip" onclick="setFilterChip(this,'tag')">Tag</button>
+      <button class="filter-chip" onclick="setFilterChip(this,'penulis')">Penulis</button>
+      <button class="filter-chip" onclick="setFilterChip(this,'kategori');if(!document.getElementById('heroSearchInput').value.trim())document.getElementById('sidebarCategories')?.scrollIntoView({behavior:'smooth'})">Kategori</button>
+    </div>
+  </section>
+
+  <!-- ===== FILTER TAB ===== -->
+  <div class="filter-bar" id="filterBar">
+    <button class="filter-tab active" onclick="setFilterTab(this,'all')">Semua Artikel</button>
+    <button class="filter-tab" onclick="setFilterTab(this,'populer')">Terpopuler</button>
+    <button class="filter-tab" onclick="setFilterTab(this,'terbaru')">Terbaru</button>
+    <span class="filter-sep">|</span>
+  </div>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <!-- Kolom Kiri: Artikel -->
+    <section>
+      <div class="result-info">
+        <span id="resultInfo">Memuat artikel…</span>
+        <select class="sort-select" onchange="changeSort(this.value)">
+          <option value="relevan">Paling Relevan</option>
+          <option value="terbaru">Terbaru</option>
+          <option value="terlama">Terlama</option>
+        </select>
+      </div>
+      <div id="articleList"></div>
+      <div id="pagination" class="pagination"></div>
+    </section>
+
+    <!-- Sidebar Kanan -->
+    <aside class="sidebar">
+
+      <!-- Quote -->
+      <div class="sidebar-card">
+        <div class="section-label">Kutipan Hari Ini</div>
+        <div id="quoteBox" class="quote-box">
+          <div class="skeleton" style="height:13px;width:90%;margin-bottom:6px;"></div>
+          <div class="skeleton" style="height:13px;width:70%;"></div>
+        </div>
+      </div>
+
+      <!-- Kategori -->
+      <div class="sidebar-card">
+        <div class="section-label">Kategori</div>
+        <div id="sidebarCategories">
+          <div class="skeleton" style="height:14px;margin-bottom:8px;"></div>
+          <div class="skeleton" style="height:14px;margin-bottom:8px;width:80%;"></div>
+          <div class="skeleton" style="height:14px;width:60%;"></div>
+        </div>
+      </div>
+
+      <!-- Artikel Tersimpan -->
+      <div class="sidebar-card">
+        <div class="section-label">Tersimpan</div>
+        <div id="savedCount" style="font-size:13px;color:var(--text-secondary)">
+          Belum ada artikel yang disimpan.
+        </div>
+        <a href="tersimpan.html" id="savedLink"
+           style="display:none;font-size:12px;color:var(--accent);margin-top:8px;">
+          Lihat semua →
+        </a>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer style="text-align:center;padding:24px;font-size:12px;color:var(--text-tertiary);border-top:1px solid var(--border-light);">
+    © <span id="footerYear"></span> Lensa Ilmu
+    <script>document.getElementById('footerYear').textContent = new Date().getFullYear();</script>
+  </footer>
+
+  <script src="assets/frontend.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const saved = getSaved();
+      const el = document.getElementById('savedCount');
+      const link = document.getElementById('savedLink');
+      if (saved.length > 0) {
+        el.textContent = `${saved.length} artikel tersimpan.`;
+        link.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>
